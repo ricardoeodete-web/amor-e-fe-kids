@@ -2,23 +2,51 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function logado() { return request.auth != null; }
-    function equipe() { return logado() && request.auth.token.email == 'equipe@amorefekids.app'; }
-    function dono(dados) { return logado() && dados.pai == request.auth.uid; }
+    function temPerfil() { return logado() && exists(/databases/$(database)/documents/equipe/$(request.auth.uid)); }
+    function papel() { return get(/databases/$(database)/documents/equipe/$(request.auth.uid)).data.papel; }
+    function admin() { return temPerfil() && papel() == 'admin'; }
+    function equipe() { return temPerfil(); }
+    function bloqueado() { return exists(/databases/$(database)/documents/bloqueios/$(request.auth.uid)); }
+    function dono(d) { return logado() && d.pai == request.auth.uid; }
+    function pins() { return get(/databases/$(database)/documents/config/pins).data; }
 
-    // Cada pai ve e altera so os proprios filhos. A equipe ve tudo.
-    match /criancas/{id} {
-      allow read, delete: if equipe() || dono(resource.data);
-      allow create: if (equipe() || dono(request.resource.data)) && request.resource.data.foto.size() < 400000;
-      allow update: if (equipe() || (dono(resource.data) && dono(request.resource.data))) && request.resource.data.foto.size() < 400000;
+    // Codigos (PIN) guardados so no servidor: nenhum app consegue ler.
+    match /config/{id} { allow read, write: if false; }
+
+    // Voluntarios e administradores. O cadastro so e aceito com o PIN correto.
+    match /equipe/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || admin());
+      allow create: if logado() && request.auth.uid == uid && !bloqueado()
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'papel', 'pin', 'criadoEm'])
+        && ((request.resource.data.papel == 'voluntario' && request.resource.data.pin == pins().equipe)
+         || (request.resource.data.papel == 'admin' && request.resource.data.pin == pins().admin));
+      allow delete: if admin() && request.auth.uid != uid;
     }
-    // Avisos (recados e eventos): a equipe publica; pais e equipe leem.
+    // Familias (pais): cada um cria o proprio registro; o administrador le e exclui.
+    match /familias/{uid} {
+      allow read: if admin() || (logado() && request.auth.uid == uid);
+      allow create, update: if logado() && request.auth.uid == uid && !bloqueado();
+      allow delete: if admin();
+    }
+    // Acessos removidos pelo administrador.
+    match /bloqueios/{uid} {
+      allow read: if admin() || (logado() && request.auth.uid == uid);
+      allow create, delete: if admin();
+    }
+    // Criancas: cada pai ve so as proprias; a equipe ve todas.
+    match /criancas/{id} {
+      allow read, delete: if equipe() || (dono(resource.data) && !bloqueado());
+      allow create: if (equipe() || (dono(request.resource.data) && !bloqueado())) && request.resource.data.foto.size() < 400000;
+      allow update: if (equipe() || (dono(resource.data) && dono(request.resource.data) && !bloqueado())) && request.resource.data.foto.size() < 400000;
+    }
+    // Avisos: a equipe publica; todos os logados leem.
     match /avisos/{id} {
       allow read: if logado();
       allow create, update, delete: if equipe();
     }
-    // Check-ins: so a equipe grava; o pai apenas le os dos proprios filhos.
+    // Check-ins: a equipe grava; o pai le so os dos proprios filhos.
     match /checks/{id} {
-      allow read: if equipe() || dono(resource.data);
+      allow read: if equipe() || (dono(resource.data) && !bloqueado());
       allow create, update, delete: if equipe();
     }
   }

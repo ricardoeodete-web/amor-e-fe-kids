@@ -1,37 +1,36 @@
-AMOR E FE KIDS - app unico (Familia + Voluntarios) - projeto Firebase kidsiaf
+AMOR E FE KIDS - app unico (Familia + Voluntarios + Administrador) - projeto Firebase kidsiaf
 
 COMO FUNCIONA
-1) Primeira vez: aparece "Como voce quer entrar?" com FAMILIA e VOLUNTARIOS.
-   FAMILIA     -> cria conta (e-mail e senha) ou entra, cadastra os filhos, mostra o QR code e ve os Avisos.
-   VOLUNTARIOS -> entra com o PIN da equipe: Check-in (le o QR code), Familia, Sala e Avisos.
-2) Depois de entrar uma vez, o app abre DIRETO na mesma area (conecta sozinho).
-3) So o botao SAIR (no topo) volta para a tela de escolha.
-   (A caixa "Manter conectado" da area Familia precisa ficar marcada para o celular lembrar.)
+Tela inicial: FAMILIA ou VOLUNTARIOS. Depois da primeira entrada o app abre direto na mesma area. So o botao SAIR volta a tela inicial.
+- FAMILIA: cria conta (e-mail e senha), cadastra filhos, mostra o QR code, ve Avisos.
+- VOLUNTARIOS: "Primeiro acesso" = nome, e-mail, senha e PIN (so na primeira vez). Depois entra com e-mail e senha
+  ("Manter conectado" deixa o celular logado). Tem Check-in (QR), Familia, Sala e Avisos.
+- ADMINISTRADOR: cadastra-se em Voluntarios > Primeiro acesso com o PIN de administrador.
+  Ganha a chave "Operacao | Administracao" no topo. Administracao: Equipe, Familias, Relatorios e Graficos.
+  Equipe e Familias: "Reenviar senha" (e-mail de nova senha) e "Excluir" (a pessoa perde o acesso).
 
-NO SITE console.firebase.google.com (projeto kidsiaf) - uma unica vez
+CONFIGURAR NO FIREBASE (uma unica vez) - console.firebase.google.com, projeto kidsiaf
 1) Authentication > Metodo de login > E-mail/senha: ATIVADO.
-2) Authentication > Usuarios > Adicionar usuario:
-     E-mail: equipe@amorefekids.app
-     Senha: o PIN da equipe (6 ou mais caracteres). Anote o PIN.
+2) Firestore Database > Dados > "Iniciar colecao":
+     ID da colecao: config
+     ID do documento: pins
+     Campo 1: equipe  (tipo string) = PIN que voce dara aos voluntarios
+     Campo 2: admin   (tipo string) = PIN do administrador
+   (Os PINs ficam so aqui. NAO escreva os PINs em arquivos do app.)
 3) Firestore Database > Regras: apague tudo, cole o conteudo de firestore.rules e clique em Publicar.
-4) (opcional) Authentication > Modelos > Redefinicao de senha > Idioma: Portugues.
+4) Abra o app > Voluntarios > Primeiro acesso e cadastre o administrador usando o PIN de administrador.
+5) Depois que o administrador estiver cadastrado, TROQUE o campo "admin" em config/pins por outro valor,
+   para ninguem mais conseguir se cadastrar como administrador.
+6) (opcional) Authentication > Modelos > Redefinicao de senha > Idioma: Portugues.
 
-GERAR O APP
-Use este ZIP no gerador de app. Na raiz existe apenas o index.html (a pagina inicial);
-as areas ficam nas pastas familia e voluntarios. Permita o uso da camera.
+EXCLUIR PESSOAS
+"Excluir" no app remove o acesso (e, nas familias, apaga os filhos). A conta de login continua existindo no Firebase;
+para liberar o mesmo e-mail de novo, apague a conta em Authentication > Usuarios e o registro em Firestore > bloqueios.
 
-OBSERVACOES
-- Pais veem so os proprios filhos. A equipe ve todos.
-- Entrar em uma area desconecta a outra (uma pessoa por vez no mesmo celular).
-- Dê o PIN da equipe so aos voluntarios.
-
-IPHONE (precisa de um endereco https; o APK so funciona no Android)
-1) Publique esta pasta como site. Opcoes:
-   a) Firebase Hosting (no computador, dentro da pasta descompactada):  npm i -g firebase-tools  |  firebase login  |  firebase deploy --only hosting
-      O app fica em https://kidsiaf.web.app
-   b) Sem computador: um servico de hospedagem estatica gratuito (por exemplo Netlify Drop ou Cloudflare Pages), enviando o ZIP/pasta.
-2) No iPhone, abra o endereco no SAFARI, na primeira tela (antes de escolher Familia ou Voluntarios).
-3) Toque em Compartilhar (quadrado com seta) > "Adicionar a Tela de Inicio" > Adicionar.
-4) Abra o app pelo icone novo e entre (Familia ou Voluntarios). O login vale so dentro do icone instalado.
-5) Permita a camera quando o iPhone pedir. O Safari nao tem leitor de QR nativo: o app usa uma biblioteca da internet.
-   Se a leitura falhar, use "Tirar foto do QR" ou digite o codigo de 6 letras na busca.
+VERSAO IPHONE (GitHub Pages)
+1) Envie TODOS estes arquivos e pastas para um repositorio do GitHub (inclusive as pastas familia, voluntarios e splash).
+2) Settings > Pages > Source: Deploy from a branch > main > / (root) > Save. O endereco aparece em 1 a 3 minutos.
+3) No iPhone, abra o endereco no SAFARI, na primeira tela, e toque em Compartilhar > "Adicionar a Tela de Inicio".
+4) Abra pelo icone novo (a imagem de carregamento aparece ao abrir) e entre. O login vale so dentro do icone instalado.
+5) Permita a camera. O Safari nao le QR sozinho: o app usa uma biblioteca da internet; se falhar, use "Tirar foto do QR" ou digite o codigo.
+No Firebase, adicione seu-usuario.github.io em Authentication > Configuracoes > Dominios autorizados se aparecer erro de dominio.
